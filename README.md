@@ -18,8 +18,13 @@ the `ue4ss\Mods\SplitScreen` folder.
 ## Play
 
 1. Connect the controllers, then start the game through Steam.
-2. Host a game or a solo lobby. The other players join by themselves a few seconds later.
+2. In the main menu, choose **Play**, **Play With Friends**, then **Local Multiplayer**. The other players join by themselves a few seconds later.
 3. Everyone leaves the burrow with their own jump button (Space, or A on a controller).
+
+![The Local Multiplayer card in the menu](menu.jpg)
+
+The game only opens that menu when you are online. Offline, choose **Play Solo** and press F7 to add players, or set
+`alwaysJoin = true` in the config so they join every game you host.
 
 If you installed from the zip, start the game once, close it and start it again. The first start only sets up the controllers.
 
@@ -45,16 +50,20 @@ Layout, HUD size and player names are in the same file.
 
 ## Good to know
 
+- The exterminator goes for the closest raccoon he can see, and switches when someone else gets closer. The original game
+  makes him stick with the one he saw first; set `exterminatorPicksClosest = false` in the config to get that back.
+  Boss fights are unchanged.
 - All players share player 1's save, cosmetics and unlocks.
 - More players means more work for the graphics card. Lower the graphics settings if it stutters.
 - A game update can break the mod. If the game stops starting, uninstall the mod.
 
 ## What has been tested
 
-This is version 1.0, tested with simulated input on game version 1.0.2.
+This is version 1.1, tested with simulated input on game version 1.0.2.
 
 - Two players: full missions, including pausing, getting caught, retrying and losing.
-- Three and four players: joining and moving in the lobby. Missions are untested.
+- Four players: starting a mission together, and the exterminator chasing, catching and jailing different players.
+  Finishing a mission with three or four players is untested.
 - Not tested yet: physical controllers, winning a mission, and the F7, F8 and F9 keys.
 - Oven and coffee progress markers show only for player 1.
 

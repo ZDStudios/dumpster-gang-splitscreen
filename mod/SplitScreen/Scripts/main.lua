@@ -1,5 +1,5 @@
 -- Dumpster Gang local split-screen. See config.lua for settings.
-local VERSION = "1.0"
+local VERSION = "1.1"
 local function log(f, ...) print(string.format("[SplitScreen] " .. f .. "\n", ...)) end
 
 local ROOT = debug.getinfo(1, "S").source:gsub("^@", ""):gsub("\\", "/"):match("^(.*)/Scripts/")
@@ -36,7 +36,7 @@ local function loadConfig()
         if c.players[i] == "keyboard" then log("Only player 1 can use \"keyboard\"; player %d gets \"keys1\" instead", i) c.players[i] = "keys1" end
     end
     c.layout = c.layout or {} c.hudScale = c.hudScale or {} c.keySets = c.keySets or {}
-    if c.autoJoin == nil then c.autoJoin = true end
+    if c.exterminatorPicksClosest == nil then c.exterminatorPicksClosest = true end   -- configs from before 1.1
     cfg = c
 end
 local function applyInput()
@@ -347,6 +347,135 @@ local function checkPolicy()
     log("Controller setup installed. RESTART THE GAME ONCE so player 2-4 controllers work.")
 end
 
+---------------------------------------------------------------- main menu card
+-- A fourth card next to Host, Join and Invite Code, made from the game's own card widget.
+local localGame = false   -- true once a game was started from that card
+local card, menu, cardSide -- our card and the play menu it sits in
+local cardHooks, fadeFrom, pickedAt = {}, nil, -9
+local CARD = "/Game/UI/UI_Button_MainMenu2.UI_Button_MainMenu2_C"
+local PLAYMENU = "/Game/UI/UI_PlayMenu.UI_PlayMenu_C"
+local function same(a, b) return valid(a) and valid(b) and a:GetAddress() == b:GetAddress() end
+local function hookOnce(path, fn)   -- menu classes can unload during a mission and come back as new objects
+    local f = StaticFindObject(path) if not valid(f) then return end
+    if cardHooks[path] == f:GetAddress() then return end
+    cardHooks[path] = f:GetAddress()
+    local ok, err = pcall(RegisterHook, path, fn) if not ok then log("cannot hook %s: %s", path, tostring(err)) end
+end
+local function cardPicked(self)
+    local w = self:get()
+    if same(w, card) then
+        if os.clock() - pickedAt < 1 then return end
+        localGame, pickedAt = true, os.clock()
+        log("Local multiplayer chosen")
+        menu.PlaySoloButton:SimulateButtonClick()   -- same offline lobby as Play Solo; the others join once it is open
+    elseif valid(menu) and (same(w, menu.HostOptionButton) or same(w, menu.PlayWithFriendsButton)) then localGame = false
+    end
+end
+local function addCard()
+    if valid(card) and valid(menu) then return end
+    local main = FindFirstOf("MainMenu_V2_C")   -- asking for the play menu directly can return its template
+    card, menu = nil, valid(main) and main.UI_PlayMenu
+    if not valid(menu) or not valid(menu.HostOptionButton) or #menu.ChooseHostOrInviteButtons < 3 then menu = nil return end
+    local host, box = menu.HostOptionButton, menu.ChooseHostOrJoinUI
+    local c = StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary"):Create(menu, StaticFindObject(CARD), menu:GetOwningPlayer())
+    if not valid(c) then menu = nil log("cannot create the menu card") return end
+    c.IsConfigButton = true
+    c.ButtonText = FText("Local Multiplayer") c.StartingSubText = FText("Play together on this screen!")
+    local lib = StaticFindObject("/Script/Engine.Default__KismetRenderingLibrary")
+    local grey, colour = lib:ImportFileAsTexture2D(menu, ROOT .. "/card_grey.png"), lib:ImportFileAsTexture2D(menu, ROOT .. "/card.png")
+    local from, to = host.StartingStyle, c.StartingStyle
+    for state, tex in pairs({ Normal = grey, Hovered = colour, Pressed = colour, Disabled = grey }) do
+        local a, b = from[state], to[state]
+        b.ResourceObject = valid(tex) and tex or a.ResourceObject
+        b.ImageSize.X = a.ImageSize.X b.ImageSize.Y = a.ImageSize.Y
+        local ac, bc = a.OutlineSettings.Color.SpecifiedColor, b.OutlineSettings.Color.SpecifiedColor
+        bc.R = ac.R bc.G = ac.G bc.B = ac.B bc.A = ac.A
+        b.OutlineSettings.Width = a.OutlineSettings.Width
+    end
+    for _, snd in ipairs({ "PressedSlateSound", "ClickedSlateSound", "HoveredSlateSound" }) do to[snd].ResourceObject = from[snd].ResourceObject end
+    local slot = box:AddChildToHorizontalBox(c)
+    slot:SetSize({ Value = 1, SizeRule = 1 }) slot:SetPadding({ Left = 16, Top = 16, Right = 16, Bottom = 16 })
+    local list = menu.ChooseHostOrInviteButtons list[#list + 1] = c   -- controller navigation
+    -- Four cards in the room of three: use the empty space at the sides, and keep the pictures' proportions.
+    local W, H = Layout:GetViewportSize(GI), Layout:GetViewportScale(GI)
+    local side = math.max(0, math.min(150, (W.X / H - 1420) / 2 - 40))
+    local cardW = (1420 + 2 * side) / 4 - 32
+    local trim = math.max(0, (760 - cardW / 0.585) / 2)
+    box.Slot:SetPadding({ Left = 0, Right = 0, Top = trim, Bottom = trim })
+    card, cardSide = c, side
+    hookOnce(CARD .. ":SimulateButtonClick", cardPicked)
+    hookOnce(CARD .. ":BndEvt__UI_Button_MainMenu_MenuButton_K2Node_ComponentBoundEvent_2_OnButtonClickedEvent__DelegateSignature", cardPicked)
+    hookOnce(PLAYMENU .. ":PlayMenuStateAnim", function(_, state)
+        if not valid(card) or not valid(menu) then return end
+        local ours = state:get() == 1
+        local side = 250 - (ours and cardSide or 0)   -- 250 is the game's own margin, kept for the other pages
+        menu.MenuSelector.Slot:SetPadding({ Left = side, Top = 150, Right = side, Bottom = 150 })
+        if ours then card:SetRenderOpacity(0) fadeFrom = os.clock() end
+    end)
+    log("Menu card added")
+end
+local function syncCard()   -- things the play menu does by name to its own three cards
+    if not valid(card) or not valid(menu) then return end
+    local pad = menu.HostOptionButton.Gamepad
+    if card.Gamepad ~= pad then card:HandleSetGamepad(pad) end
+end
+local function fadeCard()   -- the cards fade in one after the other, 0.05 s each; ours is the fourth
+    if not fadeFrom then return end
+    if not valid(card) then fadeFrom = nil return end
+    local t = (os.clock() - fadeFrom - 0.15) / 0.05
+    card:SetRenderOpacity(math.max(0, math.min(1, t)))
+    if t >= 1 then fadeFrom = nil end
+end
+
+---------------------------------------------------------------- the exterminator
+-- The game only lets him change target when he newly spots someone, so with a full screen of raccoons he can run
+-- straight past one to chase another further away. While he is chasing, this points him at the closest raccoon he
+-- can see and reach. Everything else about him is untouched, and the game's own exceptions still count.
+local switchedAt, gameState = -9, nil
+local function ask(c, name, ...)   -- first out value of one of his Blueprint checks
+    local out, args = {}, table.pack(...)
+    args[args.n + 1] = out
+    c[name](c, table.unpack(args, 1, args.n + 1))
+    local _, v = next(out) return v
+end
+local function huntClosest()
+    if not cfg.exterminatorPicksClosest or os.clock() - switchedAt < 2 then return end
+    if not valid(gameState) then gameState = FindFirstOf("BP_GameState_C") end
+    local gs = gameState if not valid(gs) then return end
+    local him = gs.ExterminatorRef if not valid(him) then return end
+    local c = him.Controller if not valid(c) then return end
+    if not c.Arrived or c.Dead or c.InCutscene or c.InBossFight or c.IsExterminatorStunned or c.IsExterminatorAsleep
+        or c.IsWakingUp or c.IsAttackAttached or c.JailThrowInProgress or c.DoorKickInProgress or c.CurrentlyUsingHeldItem then return end
+    local target = c:GetTargetActor()
+    if not valid(target) or valid(him.CarriedRaccoon) then return end
+    local far = him:GetDistanceTo(target)
+    local at, fwd = him:K2_GetActorLocation(), him:GetActorForwardVector()
+    local near = {}
+    gs.PlayerArray:ForEach(function(_, e)
+        local ps = e:get() local r = valid(ps) and ps.PawnPrivate
+        if not valid(r) or same(r, target) or not r:ActorHasTag(FName("RaccoonCharacter")) then return end
+        local d = him:GetDistanceTo(r)
+        if d > far * 0.75 or far - d < 150 then return end   -- clearly closer, or he would dither between two
+        local l = r:K2_GetActorLocation()
+        local x, y = l.X - at.X, l.Y - at.Y
+        local ahead = (x * fwd.X + y * fwd.Y) / math.max(1, math.sqrt(x * x + y * y))
+        if ahead > 0.25 or d < 250 then near[#near + 1] = { r = r, d = d, ps = ps } end
+    end)
+    if #near == 0 or ask(c, "IsKeepDownedTarget", target) then return end
+    table.sort(near, function(a, b) return a.d < b.d end)
+    local taunted = ask(c, "DoesTargetHaveTauntEffect", target)
+    for _, n in ipairs(near) do
+        if not ask(n.ps, "ReturnCapturedStatus") and not ask(c, "DoesTargetHaveStealthEffect", n.r)
+            and not ask(c, "IsRaccoonIgnored", n.r) and (not taunted or ask(c, "DoesTargetHaveTauntEffect", n.r))
+            and not ask(c, "CheckLOS_Int", n.r, true) and ask(c, "IsActorOnNavMesh?", n.r, false, { X = 0, Y = 0, Z = 0 }) then
+            c:SetRaccoonTarget(true, false, n.r)
+            switchedAt = os.clock()
+            log("Exterminator switched to a closer raccoon (%d instead of %d away)", n.d // 1, far // 1)
+            return
+        end
+    end
+end
+
 ---------------------------------------------------------------- joining and leaving
 local wanted = 1
 local function canSplit()   -- only in a lobby or mission we run ourselves
@@ -373,7 +502,7 @@ local function removeLast()
     end
     GS:RemovePlayer(ps[#ps], true) log("Player %d left", #ps) return true
 end
-local lastMap, settled = nil, 0
+local lastMap, settled, lastPlace = nil, 0, nil
 local function tick()
     if not valid(GI) then
         GI = FindFirstOf("BP_GameInstance_C") if not valid(GI) then return end
@@ -390,10 +519,16 @@ local function tick()
     if seen ~= markersSeen then markersSeen = seen startCore() end
     local n = #players()
     if not ok then
-        if n > 1 and map == "MainMenu" then removeLast() end
+        if map == "MainMenu" then
+            if n > 1 then removeLast() end
+            if lastPlace ~= map then localGame = false wanted = 1 end
+            local ok3, err = pcall(function() addCard() syncCard() end) if not ok3 then log("menu card: %s", tostring(err)) end
+        end
+        if map then lastPlace = map end
         lastMap = nil settled = 0 return
     end
-    if map ~= lastMap then lastMap = map settled = 0 wanted = math.max(wanted, cfg.autoJoin and #cfg.players or n) end
+    lastPlace = map
+    if map ~= lastMap then lastMap = map settled = 0 wanted = math.max(wanted, (localGame or cfg.alwaysJoin) and #cfg.players or n) end
     settled = settled + 1
     if n < wanted and settled > 3 and n < 4 and valid(pc.Pawn) then
         setup()
@@ -406,6 +541,7 @@ local function tick()
     if #ps > 1 and valid(ps[1]) and valid(ps[1].PlayerState) then
         syncNames(ps)
         unstick(ps)
+        local ok4, err4 = pcall(huntClosest) if not ok4 then log("exterminator: %s", tostring(err4)) end
         local ok2, err = pcall(syncMarkers, ps) if not ok2 then log("markers: %s", tostring(err)) end
     end
     local size = valid(Viewports) and Layout:GetViewportSize(GI) or { X = 0, Y = 0 }
@@ -436,6 +572,7 @@ LoopInGameThreadWithDelay(400, function()
     end)
     if not ok then log("%s", tostring(err)) end
 end)
+LoopInGameThreadWithDelay(30, function() if fadeFrom then pcall(fadeCard) end end)
 RegisterKeyBind(Key.F7, function() pressed = "add" end)
 RegisterKeyBind(Key.F8, function() pressed = "remove" end)
 RegisterKeyBind(Key.F9, function() pressed = "reload" end)

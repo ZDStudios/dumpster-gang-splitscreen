@@ -16,8 +16,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Dumpster Gang Split-Screen Installer")]
 [assembly: AssemblyProduct("Dumpster Gang Split-Screen")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 static class Mod
 {
@@ -111,7 +111,7 @@ static class Mod
         Directory.CreateDirectory(Path.GetDirectoryName(ini));
         if (!File.Exists(ini) || File.ReadAllText(ini).IndexOf("DeviceMappingPolicy", StringComparison.OrdinalIgnoreCase) < 0) File.AppendAllText(ini, IniText);
 
-        return "Installed. Start the game through Steam and host a lobby."
+        return "Installed. Start the game and choose Play, Play With Friends, Local Multiplayer."
             + (keptConfig ? "\nYour control settings were kept." : "")
             + (keepLoader ? "\nYour existing UE4SS mod loader was kept. If split-screen does not start, update UE4SS to a version that supports Unreal Engine 5.8." : "");
     }

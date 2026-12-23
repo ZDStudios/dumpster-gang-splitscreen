@@ -16,9 +16,14 @@ return {
     -- Names of players 2 to 4. Player 1 keeps their Steam name.
     names = { [2] = "Player 2", [3] = "Player 3", [4] = "Player 4" },
 
-    -- true: the extra players join by themselves when you enter a lobby you host.
-    -- false: press F7 to add the next player. F8 always removes the last one.
-    autoJoin = true,
+    -- The extra players join when you pick Play > Play With Friends > Local Multiplayer in the main menu.
+    -- true: they also join every other game you host, including Play Solo.
+    -- F7 adds the next player and F8 removes the last one in any game you host.
+    alwaysJoin = false,
+
+    -- The exterminator goes for the closest raccoon he can see, and changes target when someone else gets closer.
+    -- false: the original behaviour, where he usually sticks with the one he saw first.
+    exterminatorPicksClosest = true,
 
     -- Screen layout. two: "side" or "stacked".  three: "top", "bottom", "columns" or "rows".
     layout = { two = "side", three = "top" },
