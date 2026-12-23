@@ -1,0 +1,12 @@
+*
+!.gitignore
+!README.md
+!build.sh
+!screenshot.jpg
+!mod/
+!mod/**
+!installer/
+!installer/**
+!native/
+!native/splitcore.cpp
+!native/build.bat
