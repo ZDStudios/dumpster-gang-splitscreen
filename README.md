@@ -74,4 +74,4 @@ Open the installer again and click **Uninstall**. By hand: delete `ue4ss\Mods\Sp
 
 UE4SS is by the RE-UE4SS team (MIT licence, included in the download): https://github.com/UE4SS-RE/RE-UE4SS.
 
-Made with help from AI (Claude). Not affiliated with the makers of Dumpster Gang.
+The code was written with AI (Claude). Not affiliated with the makers of Dumpster Gang.
