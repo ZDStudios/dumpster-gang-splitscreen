@@ -18,7 +18,8 @@ the `ue4ss\Mods\SplitScreen` folder.
 ### Linux and Steam Deck
 
 The game runs on Linux through Steam's Proton, and this version adds the mod to it. **Playing split-screen on Linux has not
-been tested yet**, only the installer and that the mod loads under Proton's Wine.
+been tested yet.** The installer is tested, and the mod loader starts under Proton's Wine and finds the mod, but that test
+had no Steam, so the game closed before the menu.
 
 1. Start Dumpster Gang once from Steam, then close it. On a Steam Deck, switch to Desktop Mode.
 2. Download `DumpsterSplitScreen-Linux.tar.gz` from [Releases](https://github.com/ZDStudios/dumpster-gang-splitscreen/releases/latest) and extract it.
@@ -77,7 +78,7 @@ This is version 1.1, tested with simulated input on game version 1.0.2.
 - Four players: starting a mission together, and the exterminator chasing, catching and jailing different players.
   Finishing a mission with three or four players is untested.
 - Not tested yet: physical controllers, winning a mission, and the F7, F8 and F9 keys.
-- Linux: the installer and mod loading, not gameplay.
+- Linux: the installer and the mod loader starting, not the menu or gameplay.
 - Oven and coffee progress markers show only for player 1.
 
 Please open an issue if something does not work. Include `ue4ss\UE4SS.log`.

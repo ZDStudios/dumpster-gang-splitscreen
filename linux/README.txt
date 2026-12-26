@@ -29,8 +29,9 @@ Run the same command again and choose from the menu, or use:
 If the game is not found:  bash install.sh --dir "/path/to/Dumpster Gang"
 
 TESTED
-The installer and the loading of the mod were tested with Wine from Proton 11.
-Playing split-screen on Linux has NOT been tested yet. Please report how it goes:
+The installer was tested. With Wine from Proton 11, the mod loader starts in the
+game and finds the mod, but the test had no Steam, so the game closed before the
+menu. Playing split-screen on Linux has NOT been tested. Please report how it goes:
 https://github.com/ZDStudios/dumpster-gang-splitscreen/issues
 Include RaccoonGame/Binaries/Win64/ue4ss/UE4SS.log from the game folder.
 
