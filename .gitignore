@@ -11,3 +11,6 @@
 !native/
 !native/splitcore.cpp
 !native/build.bat
+!.gitattributes
+!linux/
+!linux/**

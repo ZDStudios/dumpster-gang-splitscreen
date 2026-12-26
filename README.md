@@ -15,6 +15,18 @@ If you prefer not to run it, extract `DumpsterSplitScreen.zip` into `Dumpster Ga
 If you already use UE4SS for other mods, the installer keeps your version and only adds this mod. With the zip, copy only
 the `ue4ss\Mods\SplitScreen` folder.
 
+### Linux and Steam Deck
+
+The game runs on Linux through Steam's Proton, and this version adds the mod to it. **Playing split-screen on Linux has not
+been tested yet**, only the installer and that the mod loads under Proton's Wine.
+
+1. Start Dumpster Gang once from Steam, then close it. On a Steam Deck, switch to Desktop Mode.
+2. Download `DumpsterSplitScreen-Linux.tar.gz` from [Releases](https://github.com/ZDStudios/dumpster-gang-splitscreen/releases/latest) and extract it.
+3. Open a terminal in the extracted folder and run `bash install.sh`. It finds the game by itself.
+
+You do not need a Steam launch option. If the mod does not load, set `WINEDLLOVERRIDES="dwmapi=n,b" %command%`.
+Run `bash install.sh` again to open the control settings or uninstall.
+
 ## Play
 
 1. Connect the controllers, then start the game through Steam.
@@ -65,6 +77,7 @@ This is version 1.1, tested with simulated input on game version 1.0.2.
 - Four players: starting a mission together, and the exterminator chasing, catching and jailing different players.
   Finishing a mission with three or four players is untested.
 - Not tested yet: physical controllers, winning a mission, and the F7, F8 and F9 keys.
+- Linux: the installer and mod loading, not gameplay.
 - Oven and coffee progress markers show only for player 1.
 
 Please open an issue if something does not work. Include `ue4ss\UE4SS.log`.
@@ -77,7 +90,8 @@ Open the installer again and click **Uninstall**. By hand: delete `ue4ss\Mods\Sp
 ## Build
 
 `native/build.bat` builds `SplitCore.dll` (Visual Studio 2022 Build Tools). Extract the UE4SS v4.0.0-49 release zip into
-`tools/ue4ss`, then run `build.sh` in Git Bash to make the zip and the installer.
+`tools/ue4ss`, then run `build.sh` in Git Bash to make the zip, the installer and
+the Linux version (needs Python).
 
 ## Credits
 
